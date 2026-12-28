@@ -25,18 +25,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.errors import PyPdfError
 
 from docxreader.blocks import DocumentError
-
-MIME_TYPES = {
-    ".pdf": "application/pdf",
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".gif": "image/gif",
-    ".webp": "image/webp",
-    ".tif": "image/tiff",  # gjøres om til PNG
-    ".tiff": "image/tiff",
-    ".bmp": "image/bmp",
-}
+from docxreader.readers.media_types import MIME_TYPES
 CLAUDE_IMAGE_FORMATS = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif", "WEBP": "image/webp"}
 
 MAX_IMAGE_SIDE = 1568

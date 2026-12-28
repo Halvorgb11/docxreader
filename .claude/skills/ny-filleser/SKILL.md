@@ -28,7 +28,7 @@ Les `CLAUDE.md` (konvensjoner + flermålsanalysen) og svar kort for brukeren:
 
 ## 1. Bibliotek
 
-- Foretrekk standardbiblioteket. Ellers ett godt vedlikeholdt bibliotek: `uv add <pakke>`.
+- Foretrekk standardbiblioteket. Ellers ett godt vedlikeholdt bibliotek, lagt til som en **extra** (ikke en fast avhengighet): `uv add --optional <extra> <pakke>`, og ta extraen med i `all` i `pyproject.toml`.
 - **Inspiser API-et før du skriver koden** i stedet for å gjette:
   `uv run python -c "import pakke; help(pakke.X)"` – særlig navnet på unntaket for ødelagte filer.
 
@@ -67,7 +67,7 @@ Fallgruver vi har truffet:
 
 - **Tabellformat?** Lag også `load_tables(path) -> list[Table]` (se `tables.py`, `readers/csvfile.py`), bygg `load()` med `table_blocks()`, legg filendelsen i `TABLE_READERS` og nevn den i docstringen til `query_table`.
 
-- Legg filendelsen(e) i `READERS` i `src/docxreader/readers/__init__.py`.
+- Legg filendelsen(e) i `READERS` i `src/docxreader/readers/__init__.py` med `_lazy("<modul>", "load", "<extra>")` (extra `None` hvis leseren bare bruker standardbiblioteket). Ikke importer lesermodulen øverst i menyen – da må alle andre prosjekter installere pakken også.
 - Nevn filendelsen i **"Støttede filtyper"-linjen i docstringen til alle fire verktøy** i `tools.py`.
   Modellen vet bare det som står der. `test_every_supported_file_type_is_mentioned_in_every_tool`
   feiler hvis du glemmer det.

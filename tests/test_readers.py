@@ -84,3 +84,42 @@ def test_unexpected_reader_crash_becomes_error_text(tmp_path, monkeypatch):
     result = read_document.invoke({"path": str(f)})
     assert result.startswith("Feil: uventet feil ved lesing av")
     assert "UnicodeDecodeError" in result
+
+
+# --- Lesere som importeres først når de brukes (docxreader 0.2.0) ---
+
+
+def test_missing_package_gives_install_hint(tmp_path, monkeypatch):
+    # Uten python-docx (extraen `word`) skal .docx gi en forklaring, ikke en ImportError.
+    import importlib
+
+    from docxreader.blocks import DocumentError
+    from docxreader.readers import load_document
+
+    real_import = importlib.import_module
+
+    def without_word(name, *args):
+        if name == "docxreader.readers.word":
+            raise ImportError("No module named 'docx'")
+        return real_import(name, *args)
+
+    monkeypatch.setattr(importlib, "import_module", without_word)
+    f = tmp_path / "a.docx"
+    f.write_bytes(b"")
+    with pytest.raises(DocumentError, match=r"støtte for \.docx er ikke installert\. Installer docxreader\[word\]"):
+        load_document(str(f))
+
+
+def test_reader_menu_does_not_import_heavy_libraries():
+    # Andre prosjekter (f.eks. flashkort) bruker menyen med bare `docxreader[word]`.
+    # Egen prosess, så moduler andre tester har importert ikke teller med.
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, docxreader.readers, docxreader.blocks; "
+        "heavy = ['langchain_core', 'langchain', 'extract_msg', 'pptx', 'openpyxl', 'docx', 'PIL', 'pypdf']; "
+        "print([m for m in heavy if m in sys.modules])"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == "[]"

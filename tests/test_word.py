@@ -67,6 +67,22 @@ def test_docx_table_cell_with_pipe_and_newline(tmp_path):
     assert "| a \\| b c |" in result
 
 
+def test_docx_table_block_keeps_raw_cells(tmp_path):
+    # Markdown-teksten slår sammen linjeskift og escaper |, men `rows` har cellene
+    # slik de står i filen (brukes av flashkort til å lage kort av tabeller).
+    from docxreader.readers import load_document
+
+    doc = Document()
+    table = doc.add_table(rows=2, cols=2)
+    table.rows[0].cells[0].text, table.rows[0].cells[1].text = "Norsk", "Spansk"
+    table.rows[1].cells[0].text, table.rows[1].cells[1].text = "hund | bikkje", "perro\n(hankjønn)"
+    f = tmp_path / "gloser.docx"
+    doc.save(f)
+
+    [block] = [b for b in load_document(str(f))[0] if b.is_table]
+    assert block.rows == [["Norsk", "Spansk"], ["hund | bikkje", "perro\n(hankjønn)"]]
+
+
 def test_docx_empty_document(tmp_path):
     f = tmp_path / "tom.docx"
     Document().save(f)

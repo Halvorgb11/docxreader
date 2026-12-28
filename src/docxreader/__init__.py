@@ -7,8 +7,6 @@ Kjør fra kommandolinjen:
 
 import sys
 
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-
 
 def _preview(content) -> str:
     """Kort forhåndsvisning av et verktøysvar. Svaret er vanligvis tekst, men
@@ -28,6 +26,10 @@ def _preview(content) -> str:
 
 def print_messages(messages, show_user: bool = True) -> None:
     """Skriv ut hvert steg i agentløkken så vi ser hva som skjedde."""
+    # Her og ikke øverst: da kan andre prosjekter bruke leserne (docxreader.readers)
+    # uten å installere LangChain (extraen `agent`).
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
     for msg in messages:
         if isinstance(msg, HumanMessage):
             if show_user:

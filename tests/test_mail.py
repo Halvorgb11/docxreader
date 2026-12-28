@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from docx import Document
+import extract_msg
 from extract_msg.enums import AttachmentType
 
 from docxreader.readers import mail
@@ -205,7 +206,7 @@ def _fake_attachment(name, data, kind=AttachmentType.DATA):
 
 
 def _load_fake(tmp_path, monkeypatch, fake) -> str:
-    monkeypatch.setattr(mail.extract_msg, "openMsg", lambda path: fake)
+    monkeypatch.setattr(extract_msg, "openMsg", lambda path: fake)
     f = tmp_path / "melding.msg"
     f.write_bytes(b"")  # innholdet leses ikke; openMsg er byttet ut
     return read_document.invoke({"path": str(f)})

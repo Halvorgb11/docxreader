@@ -12,6 +12,9 @@ blokkene likt:
 
 Vedleggene sendes videre til menyen i readers/__init__.py – et .xlsx-vedlegg
 leses av Excel-leseren, en videresendt e-post av denne leseren igjen.
+
+`extract-msg` importeres først når en .msg-fil leses, så .eml virker uten den
+(den er extraen `outlook` i pyproject.toml).
 """
 
 import email
@@ -24,14 +27,15 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-import extract_msg
-from extract_msg.enums import AttachmentType, RecipientType
-from extract_msg.exceptions import ExMsgBaseException
+from typing import TYPE_CHECKING
 
 from docxreader.blocks import Block, DocumentError, count_words, heading, shift_headings
 from docxreader.readers.htmltext import html_to_text
-from docxreader.readers.media import MIME_TYPES as MEDIA_TYPES
+from docxreader.readers.media_types import MIME_TYPES as MEDIA_TYPES
 from docxreader.readers.text import markdown_blocks
+
+if TYPE_CHECKING:  # bare for typehint, importeres ikke når koden kjører
+    from extract_msg.enums import RecipientType
 
 SECTION_LEVEL = 2  # "## Melding", "## Vedlegg: x"
 MAX_DEPTH = 3  # e-post i e-post i e-post … stopper her
@@ -154,9 +158,11 @@ def _field(obj, name: str, default=None):
         return default
 
 
-def _recipients(msg, kind: RecipientType) -> str:
+def _recipients(msg, kind: "RecipientType") -> str:
     """Mottakere av én type (Til, Kopi) fra mottakerlisten. (msg.to er ikke
     alltid komplett.) Faller tilbake på msg.to/msg.cc hvis listen mangler."""
+    from extract_msg.enums import RecipientType
+
     people = []
     for recipient in _field(msg, "recipients", None) or []:
         if _field(recipient, "type") != kind:
@@ -227,6 +233,8 @@ def _mail_from_msg(msg) -> Mail:
     """Outlook-melding (fra extract-msg) -> Mail. Alle felt leses med _field,
     fordi .msg-filer også kan være kalenderinvitasjoner o.l. uten alle feltene,
     og fordi enkeltfelt kan ha ødelagt tegnkoding."""
+    from extract_msg.enums import AttachmentType, RecipientType
+
     text = _clean(_field(msg, "body"))
     html = _field(msg, "htmlBody")
     if not text and html:
@@ -263,6 +271,11 @@ def _mail_from_msg(msg) -> Mail:
 
 
 def _load_msg_mail(path: Path) -> Mail:
+    try:
+        import extract_msg
+        from extract_msg.exceptions import ExMsgBaseException
+    except ImportError as e:
+        raise DocumentError("støtte for .msg er ikke installert. Installer docxreader[outlook].") from e
     try:
         msg = extract_msg.openMsg(str(path))
     except (ExMsgBaseException, OSError):

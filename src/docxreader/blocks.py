@@ -19,6 +19,9 @@ class Block:
     # (Word: 1 = tittel, 2 = Heading 1. PowerPoint: 2 = lysbilde.)
     heading_level: int = 0
     is_table: bool = False
+    # Tabeller: cellene slik de står i filen (rad for rad). Markdown-teksten over
+    # er laget for å leses, og har mistet linjeskift i cellene og fått \| for |.
+    rows: list[list[str]] | None = None
 
     @property
     def heading_text(self) -> str:
@@ -63,7 +66,7 @@ def rows_to_markdown(rows: list[list[str]]) -> str:
 
 
 def table_block(rows: list[list[str]]) -> Block:
-    return Block(rows_to_markdown(rows), sum(count_words(c) for r in rows for c in r), is_table=True)
+    return Block(rows_to_markdown(rows), sum(count_words(c) for r in rows for c in r), is_table=True, rows=rows)
 
 
 def render(blocks: list[Block]) -> str:

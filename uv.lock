@@ -377,40 +377,74 @@ wheels = [
 
 [[package]]
 name = "docxreader"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
-dependencies = [
+
+[package.optional-dependencies]
+agent = [
+    { name = "langchain" },
+    { name = "langchain-anthropic" },
+    { name = "python-dotenv" },
+]
+all = [
     { name = "extract-msg" },
     { name = "langchain" },
     { name = "langchain-anthropic" },
     { name = "openpyxl" },
+    { name = "pillow" },
     { name = "pypdf" },
     { name = "python-dateutil" },
     { name = "python-docx" },
     { name = "python-dotenv" },
     { name = "python-pptx" },
 ]
+calendar = [
+    { name = "python-dateutil" },
+]
+media = [
+    { name = "pillow" },
+    { name = "pypdf" },
+]
+outlook = [
+    { name = "extract-msg" },
+]
+pptx = [
+    { name = "python-pptx" },
+]
+word = [
+    { name = "python-docx" },
+]
+xlsx = [
+    { name = "openpyxl" },
+]
 
 [package.dev-dependencies]
 dev = [
+    { name = "docxreader", extra = ["all"] },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "extract-msg", specifier = ">=0.56.1" },
-    { name = "langchain", specifier = ">=1.0,<2.0" },
-    { name = "langchain-anthropic", specifier = ">=1.7.4" },
-    { name = "openpyxl", specifier = ">=3.1.5" },
-    { name = "pypdf", specifier = ">=6.19.0" },
-    { name = "python-dateutil", specifier = ">=2.9.0.post0" },
-    { name = "python-docx", specifier = ">=1.2.0" },
-    { name = "python-dotenv", specifier = ">=1.2.3" },
-    { name = "python-pptx", specifier = ">=1.0.2" },
+    { name = "docxreader", extras = ["word", "pptx", "xlsx", "outlook", "calendar", "media", "agent"], marker = "extra == 'all'" },
+    { name = "extract-msg", marker = "extra == 'outlook'", specifier = ">=0.56.1" },
+    { name = "langchain", marker = "extra == 'agent'", specifier = ">=1.0,<2.0" },
+    { name = "langchain-anthropic", marker = "extra == 'agent'", specifier = ">=1.7.4" },
+    { name = "openpyxl", marker = "extra == 'xlsx'", specifier = ">=3.1.5" },
+    { name = "pillow", marker = "extra == 'media'", specifier = ">=11.0" },
+    { name = "pypdf", marker = "extra == 'media'", specifier = ">=6.19.0" },
+    { name = "python-dateutil", marker = "extra == 'calendar'", specifier = ">=2.9.0.post0" },
+    { name = "python-docx", marker = "extra == 'word'", specifier = ">=1.2.0" },
+    { name = "python-dotenv", marker = "extra == 'agent'", specifier = ">=1.2.3" },
+    { name = "python-pptx", marker = "extra == 'pptx'", specifier = ">=1.0.2" },
 ]
+provides-extras = ["word", "pptx", "xlsx", "outlook", "calendar", "media", "agent", "all"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=9.1.1" }]
+dev = [
+    { name = "docxreader", extras = ["all"] },
+    { name = "pytest", specifier = ">=9.1.1" },
+]
 
 [[package]]
 name = "easygui"

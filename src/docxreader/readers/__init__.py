@@ -9,32 +9,59 @@ som query_table bruker for å filtrere, sortere og summere rader.
 
 Legge til en ny filtype (se også skillen .claude/skills/ny-filleser):
 1. Lag readers/<format>.py med en `load(path)`-funksjon (og ev. `load_tables`).
-2. Legg filendelsen inn i READERS (og ev. TABLE_READERS) under.
-3. Nevn filtypen i docstringene i tools.py (en test sjekker at du ikke glemmer det).
+2. Legg filendelsen inn i READERS (og ev. TABLE_READERS) under, med `_lazy`.
+3. Trenger leseren en pakke, legg den til som en «extra» i pyproject.toml.
+4. Nevn filtypen i docstringene i tools.py (en test sjekker at du ikke glemmer det).
+
+Leserne importeres først når de brukes (`_lazy`). Da kan andre prosjekter bruke
+docxreader med bare pakkene de trenger, f.eks. `docxreader[word]` for .docx,
+uten LangChain og bibliotekene for e-post, regneark og PowerPoint.
 """
 
+import importlib
 import tempfile
 from pathlib import Path
 
 from docxreader.blocks import Block, DocumentError
-from docxreader.readers import calendar, csvfile, excel, mail, media, powerpoint, text, word
+from docxreader.readers.media_types import MIME_TYPES as MEDIA_TYPES
 from docxreader.tables import Table
 
+
+def _lazy(module: str, function: str, extra: str | None = None):
+    """En leser som importerer `readers/<module>.py` først når den brukes.
+
+    `extra` er navnet på extraen i pyproject.toml som har pakken leseren trenger
+    (None for lesere som bare bruker standardbiblioteket). Mangler pakken, blir
+    det en DocumentError som sier hva som må installeres, ikke en ImportError.
+    """
+
+    def load(path):
+        try:
+            reader = importlib.import_module(f"docxreader.readers.{module}")
+        except ImportError as e:
+            install = f" Installer docxreader[{extra}]." if extra else ""
+            raise DocumentError(f"støtte for {Path(path).suffix} er ikke installert.{install}") from e
+        return getattr(reader, function)(path)
+
+    load.__qualname__ = f"{module}.{function}"  # pen visning i feilsøking
+    return load
+
+
 READERS = {
-    ".docx": word.load,
-    ".pptx": powerpoint.load,
-    ".xlsx": excel.load,
-    ".csv": csvfile.load,
-    ".eml": mail.load_eml,
-    ".msg": mail.load_msg,
-    ".ics": calendar.load,
-    ".md": text.load_markdown,
-    ".txt": text.load_plain,
+    ".docx": _lazy("word", "load", "word"),
+    ".pptx": _lazy("powerpoint", "load", "pptx"),
+    ".xlsx": _lazy("excel", "load", "xlsx"),
+    ".csv": _lazy("csvfile", "load"),
+    ".eml": _lazy("mail", "load_eml"),  # .eml klarer seg med standardbiblioteket
+    ".msg": _lazy("mail", "load_msg", "outlook"),
+    ".ics": _lazy("calendar", "load", "calendar"),
+    ".md": _lazy("text", "load_markdown"),
+    ".txt": _lazy("text", "load_plain"),
 }
 
 TABLE_READERS = {
-    ".xlsx": excel.load_tables,
-    ".csv": csvfile.load_tables,
+    ".xlsx": _lazy("excel", "load_tables", "xlsx"),
+    ".csv": _lazy("csvfile", "load_tables"),
 }
 
 
@@ -47,7 +74,7 @@ def _pick_reader(path: str, readers: dict):
     reader = readers.get(file.suffix.lower())
     if reader is None:
         supported = ", ".join(readers)
-        hint = " PDF og bilder kan du se med view_file." if file.suffix.lower() in media.MIME_TYPES else ""
+        hint = " PDF og bilder kan du se med view_file." if file.suffix.lower() in MEDIA_TYPES else ""
         raise DocumentError(
             f"filtypen til '{path}' støttes ikke ({file.suffix or 'ingen filendelse'}). "
             f"Støttede filtyper: {supported}.{hint}"
@@ -74,6 +101,8 @@ def load_document(path: str) -> tuple[list[Block], str]:
 
 def _attachment_tables(path: str, attachment: str) -> list[Table]:
     """Tabellene i et regneark-/CSV-vedlegg i en e-post."""
+    from docxreader.readers import mail  # her, så menyen kan importeres uten e-postbibliotekene
+
     file = Path(path)
     if not file.is_file():
         raise DocumentError(f"fant ingen fil på '{path}'.")
@@ -99,13 +128,15 @@ def _attachment_tables(path: str, attachment: str) -> list[Table]:
 def load_media(path: str, attachment: str = "", pages: str = "") -> tuple[str, dict, str]:
     """En PDF eller et bilde – en fil, eller et vedlegg i en e-post – som
     (navn, LangChain-innholdsblokk, merknad). Brukes av view_file."""
+    from docxreader.readers import mail, media  # her, så menyen kan importeres uten pypdf og Pillow
+
     file = Path(path)
     if not file.is_file():
         raise DocumentError(f"fant ingen fil på '{path}'.")
     if attachment:
         if file.suffix.lower() not in (".eml", ".msg"):
             raise DocumentError("attachment kan bare brukes når path er en e-post (.eml eller .msg).")
-        found = mail.find_attachment(_run(mail.load_mail, file), attachment, prefer=tuple(media.MIME_TYPES))
+        found = mail.find_attachment(_run(mail.load_mail, file), attachment, prefer=tuple(MEDIA_TYPES))
         if found.data is None:
             raise DocumentError(f"vedlegget '{found.name}' er ikke en fil (les det med read_section).")
         name, data = found.name, found.data

@@ -27,6 +27,7 @@ Kursendring 2026-09-27: fokus flyttet fra PDF til .docx, fordi Claude API leser 
 - `extract-msg` – lesing av Outlook .msg (kan bare lese, ikke lage .msg). `.eml` leses med `email` fra standardbiblioteket.
 - `python-dotenv` – leser `ANTHROPIC_API_KEY` fra `.env`.
 - `pytest` (dev) – tester.
+- **Extras (0.2.0, 2026-12-28):** ingen faste avhengigheter. Pakkene over er «extras» i `pyproject.toml`: `word`, `pptx`, `xlsx`, `outlook` (.msg), `calendar` (.ics), `media` (pypdf + Pillow til `view_file`), `agent` (LangChain + dotenv) og `all`. Dev-gruppen har `docxreader[all]`, så `uv sync`, testene og CLI-en virker som før. .md, .txt, .csv og .eml trenger bare standardbiblioteket.
 
 ## Mappestruktur
 - `CLAUDE.md` – denne filen, prosjektkontekst for Claude.
@@ -35,7 +36,8 @@ Kursendring 2026-09-27: fokus flyttet fra PDF til .docx, fordi Claude API leser 
   - `tools.py` – de fire generelle `@tool`-verktøyene `read_document`, `document_outline`, `read_section`, `search_document`, tabellverktøyet `query_table`, `view_file` (PDF/bilder), og `ALL_TOOLS`. Ren Python, testbar uten Claude.
   - `tables.py` – tabelldata: `Table`, `make_table`, `table_blocks` (tabell → blokker, deling i `ROWS_PER_PART`), `parse_number`, `find_column`, `make_filter`, `query` (logikken bak `query_table`).
   - `blocks.py` – filtype-uavhengig: `Block`, `DocumentError`, `outline`, `section_end`, `find_section`, `heading_paths`, `block_paths`, `search_units`, `render`, `rows_to_markdown`/`table_block`, `heading()`, `count_words`.
-  - `readers/__init__.py` – menyene `READERS` (filendelse → `load`) og `TABLE_READERS` (filendelse → `load_tables`), `load_document(path)` og `load_table(path, sheet)`.
+  - `readers/__init__.py` – menyene `READERS` (filendelse → `load`) og `TABLE_READERS` (filendelse → `load_tables`), `load_document(path)` og `load_table(path, sheet)`. Hver leser registreres med `_lazy("modul", "funksjon", "extra")` og importeres først når den brukes. Mangler pakken, blir det `DocumentError` («… Installer docxreader[word].»).
+  - `readers/media_types.py` – `MIME_TYPES` for PDF og bilder, uten avhengigheter (brukes av menyen, `mail.py` og `media.py`).
   - `readers/word.py` (.docx), `readers/powerpoint.py` (.pptx), `readers/excel.py` (.xlsx), `readers/csvfile.py` (.csv), `readers/mail.py` (.eml via `load_eml`, .msg via `load_msg`), `readers/htmltext.py` (`html_to_text`, HTML → markdown-lignende tekst), `readers/media.py` (`media_block`: PDF/bilde → LangChain-innholdsblokk), `readers/calendar.py` (.ics; `calendar_blocks`), `readers/text.py` (.md via `load_markdown`, .txt via `load_plain`).
   - `agent.py` = Claude + `create_agent` (`build_agent(model, checkpointer)`, `ask()` uten minne, `Conversation` med minne), `__init__.py` = CLI (`main`, `chat`, `print_messages`).
 - `tests/` – pytest-tester: `test_readers.py` (meny + felles), `test_word.py`, `test_powerpoint.py`, `test_excel.py`, `test_csv.py`, `test_query_table.py`, `test_mail.py`, `test_media.py`, `test_calendar.py`, `test_outlook_files.py` (ekte .msg-filer), `test_memory.py` (minne og kontekstrydding med falske chatmodeller), `test_text.py`.
@@ -87,6 +89,9 @@ Kursendring 2026-09-27: fokus flyttet fra PDF til .docx, fordi Claude API leser 
 - .docx har ingen sider; struktur hentes fra avsnittsstiler (`Title`, `Heading N`, `List Bullet`, `List Number`) og gjøres om til markdown.
 - Fallgruve: `doc.paragraphs` og `doc.tables` er separate lister. Bruk `doc.iter_inner_content()` for avsnitt og tabeller i riktig rekkefølge.
 - **Leser-kontrakt:** `load(path: Path) -> (list[Block], metatekst)`. Kast `DocumentError` ved ødelagt fil. Filsjekk og filtype-valg gjøres i `load_document`, ikke i leseren.
+- **Ingen tunge importer øverst i fellesmoduler.** `docxreader/__init__.py`, `blocks.py` og `readers/__init__.py` skal kunne importeres med bare standardbiblioteket. LangChain importeres i `print_messages`, `extract_msg` inne i .msg-funksjonene, og `mail`/`media` inne i `_attachment_tables`/`load_media`. `test_reader_menu_does_not_import_heavy_libraries` sjekker det.
+- **`Block.rows`:** tabellblokker (`table_block`) har cellene slik de står i filen, i tillegg til markdown-teksten.
+- **Brukes av flashkort** (`~/Dev/flashkort`, lokal avhengighet `docxreader[word]` med `--editable`, fra 2026-12-28): flashkort bruker `docxreader.readers.load_document`, `Block` (`markdown`, `heading_level`, `is_table`, `rows`, `heading_text`) og `DocumentError`. Endres disse, kjør også testene i flashkort (`cd ~/Dev/flashkort && uv run pytest`). Der finnes en kontrakttest.
 - **Ny filtype – oppskrift** (utførlig i skillen `ny-filleser`): 1) `readers/<format>.py` med `load()`, 2) legg filendelsen i `READERS`, 3) nevn filendelsen i docstringen til ALLE fire verktøy (`test_every_supported_file_type_is_mentioned_in_every_tool` sjekker det), 4) testfil i `samples/` (helst via skript i `scripts/`) + `tests/test_<format>.py`, 5) oppdater CLAUDE.md og README. Passer formatet dårlig i overskrift/seksjon-modellen (f.eks. regneark), lag heller egne verktøy.
 - Få generelle verktøy fremfor ett sett per filtype: modellen velger ut fra beskrivelser, og mange nesten like verktøy gir feilvalg.
 - `Block`: `markdown`, `words`, `heading_level` (0 = ikke overskrift, 1 = `#`, 2 = `##` …), `is_table`.
@@ -127,6 +132,7 @@ Kursendring 2026-09-27: fokus flyttet fra PDF til .docx, fordi Claude API leser 
 - 2026-09-28: Lagt til .ics-leser og kalenderfelt/invitasjoner i e-post; regel i systemprompten om å bruke query_table til utregninger.
 - 2026-09-28: Lagt til `view_file` (PDF/bilder som innholdsblokker) – verifisert mot Claude: leste kvittering, side 2 i PDF og bildevedlegg uten tekstlag.
 - 2026-09-28: Lagt til e-post (.eml/.msg) med vedlegg via menyen.
+- 2026-12-28: Versjon 0.2.0: avhengighetene er extras, og leserne importeres først når de brukes, så flashkort kan bruke Word-leseren uten LangChain (vurdert av en agent i flashkort-økten). `Block.rows` lagt til.
 - 2026-09-28: `.msg` verifisert manuelt mot extract-msg sine eksempelfiler (GitHub TeamMsgExtractor/msg-extractor, `example-msg-files/`; GPL, derfor ikke i repoet). Fant og rettet: krasj ved ødelagt tegnkoding, `\x00`-fyll, ufullstendig `msg.to`. Regresjonstester med falske objekter.
 - 2026-09-28: Fikset begrensninger: tabeller/titler/fotnoter i ark (`split_tables`), flere tallformater, ` OR ` i `where`.
 - 2026-09-28: Lagt til `query_table` (ett verktøy med valgfrie argumenter i stedet for flere små) og CSV-leser.

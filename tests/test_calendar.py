@@ -4,6 +4,7 @@ import datetime
 from email.message import EmailMessage
 from pathlib import Path
 
+import extract_msg
 import pytest
 
 from docxreader.readers import calendar
@@ -147,15 +148,13 @@ def test_invitation_inside_eml_is_read_as_ics(tmp_path):
 def test_outlook_appointment_fields(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from docxreader.readers import mail
-
     fake = SimpleNamespace(
         sender="Per <per@x.no>", to="Kari <kari@x.no>", cc=None, date=None, subject="Styremøte",
         body="Saksliste følger.", htmlBody=None, attachments=[], close=lambda: None,
         startDate=datetime.datetime(2026, 11, 14, 9, 0), endDate=datetime.datetime(2026, 11, 14, 15, 0),
         location="Ålesund\x00", organizer="Per Æsøy",
     )
-    monkeypatch.setattr(mail.extract_msg, "openMsg", lambda path: fake)
+    monkeypatch.setattr(extract_msg, "openMsg", lambda path: fake)
     f = tmp_path / "avtale.msg"
     f.write_bytes(b"")
     result = read_document.invoke({"path": str(f)})
