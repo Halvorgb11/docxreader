@@ -72,7 +72,7 @@ def chat(conversation=None, read=input) -> None:
             continue
         try:
             print_messages(conversation.ask(question), show_user=False)
-        except Exception as e:  # f.eks. nettverksfeil – ikke mist samtalen
+        except Exception as e:  # noqa: BLE001 – f.eks. nettverksfeil; ikke mist samtalen
             print(f"\n⚠️ Feil: {type(e).__name__}: {e}")
 
 

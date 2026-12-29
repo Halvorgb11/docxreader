@@ -1,8 +1,10 @@
 [project]
 name = "docxreader"
 version = "0.2.0"
-description = "LangChain-verktøy som lar en Claude-agent lese dokumenter (Word, PowerPoint, Markdown, tekst)"
+description = "LangChain-verktøy som lar en Claude-agent lese dokumenter (Word, PowerPoint, Excel, CSV, e-post, kalender, PDF, bilder og tekst)"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Halvor Grefsrød Bolkesjø", email = "223762825+Halvorgb11@users.noreply.github.com" }
 ]
@@ -33,4 +35,12 @@ build-backend = "uv_build"
 dev = [
     "docxreader[all]",  # testene og CLI-en bruker alt
     "pytest>=9.1.1",
+    "ruff>=0.17.8",
 ]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = [".agents", ".claude"]  # .claude: kodemaler med plassholdere
+
+[tool.ruff.lint.isort]
+known-local-folder = ["make_sample_media"]  # scripts/ importerer hverandre

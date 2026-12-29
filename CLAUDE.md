@@ -47,15 +47,17 @@ Kursendring 2026-09-27: fokus flyttet fra PDF til .docx, fordi Claude API leser 
 - `.env.example` – mal for `.env` (API-nøkkel).
 - `.claude/skills/` – prosjektspesifikke skills. Hver skill ligger i egen mappe med en `SKILL.md`. Egne skills legges direkte her.
   - `ny-filleser/` – egen skill: oppskrift for å legge til en ny filtype (`/ny-filleser xlsx`), med maler i `templates/` for leser og test. Hold den i takt med konvensjonene under.
-- `.agents/skills/` – skills installert med `npx skills` (felles for flere AI-agenter). Symlenket inn i `.claude/skills/`.
+- `.agents/skills/` – skills installert lokalt med `npx skills` (felles for flere AI-agenter). Symlenket inn i `.claude/skills/`. **Ikke i git** (`.gitignore`): de er tredjeparts. Bare egne skills (`ny-filleser/`) og `.claude/skills/README.md` er med i repoet.
 - `.gitignore` – holder `.env`, virtuelle miljøer og cache utenfor git.
-- `skills-lock.json` – låsfil for skills installert med `npx skills`.
+- `skills-lock.json` – låsfil for skills installert med `npx skills` (lokal, ikke i git).
+- `LICENSE` – MIT.
+- `.github/workflows/ci.yml` – GitHub Actions: `ruff check` og `pytest` på Python 3.12 og 3.13 ved push til `main` og i pull requests.
 
 ## Kommandoer
 - `uv sync` – installer avhengigheter. `uv add <pakke>` – legg til avhengighet.
 - `uv run docxreader "spørsmål"` – ett spørsmål uten minne (krever `.env`). Skriver ut hvert steg i agentløkken.
 - `uv run docxreader` – chat med samtaleminne. `/ny` = ny samtale, `/avslutt` eller Ctrl-D = avslutt.
-- `uv run pytest` – kjør tester. `uv run python ...` – kjør kode i prosjektets miljø.
+- `uv run pytest` – kjør tester. `uv run ruff check .` – lint (oppsett i `[tool.ruff]` i pyproject.toml; CI kjører begge). `uv run python ...` – kjør kode i prosjektets miljø.
 - Repo: https://github.com/Halvorgb11/docxreader (**offentlig**, branch `main`). Commit og push med vanlig `git`. Commit-e-post i dette repoet er GitHubs noreply-adresse (`git config user.email`) – ikke bruk privat e-post.
 - Testdata skal være oppdiktet: bruk «Fjellbekk AS» og domener på `.example`, aldri ekte selskaper eller ekte e-postdomener.
 - Node.js er installert via nvm (v24 LTS). I nye skall: `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"` hvis `node` ikke finnes.

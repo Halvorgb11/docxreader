@@ -6,12 +6,11 @@ from email.message import EmailMessage
 from pathlib import Path
 from types import SimpleNamespace
 
+import extract_msg
 import pytest
 from docx import Document
-import extract_msg
 from extract_msg.enums import AttachmentType
 
-from docxreader.readers import mail
 from docxreader.tools import document_outline, read_document, read_section, search_document
 
 SAMPLE = str(Path(__file__).parent.parent / "samples" / "tilbud.eml")
@@ -234,7 +233,7 @@ def test_msg_fields_body_and_attachments(tmp_path, monkeypatch):
 
 
 def test_msg_html_body_when_no_plain_text(tmp_path, monkeypatch):
-    fake = _fake_msg(body="", html="<p>Fra <b>HTML</b>.</p>".encode())
+    fake = _fake_msg(body="", html=b"<p>Fra <b>HTML</b>.</p>")
     assert "## Melding\n\nFra HTML." in _load_fake(tmp_path, monkeypatch, fake)
 
 

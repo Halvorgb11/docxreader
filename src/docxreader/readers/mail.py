@@ -26,7 +26,6 @@ import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-
 from typing import TYPE_CHECKING
 
 from docxreader.blocks import Block, DocumentError, count_words, heading, shift_headings
@@ -154,7 +153,7 @@ def _field(obj, name: str, default=None):
     leses, og ett felt med ødelagt tegnkoding skal ikke ødelegge resten."""
     try:
         return getattr(obj, name, default)
-    except Exception:
+    except Exception:  # noqa: BLE001 – hvilken som helst dekodingsfeil
         return default
 
 
@@ -328,13 +327,13 @@ def find_attachment(mail: Mail, wanted: str, prefer: tuple[str, ...] = ()) -> At
 
 REPLY_MARKERS = [
     # -----Original Message----- / -----Opprinnelig melding----- / ---------- Forwarded message ---------
-    re.compile(r"^-{2,}\s*(original message|opprinnelig melding|videresendt melding|forwarded message)\s*-{2,}$", re.I),
+    re.compile(r"^-{2,}\s*(original message|opprinnelig melding|videresendt melding|forwarded message)\s*-{2,}$", re.IGNORECASE),
     # "Den 25. sep. 2026 kl. 14:02 skrev Ola Hansen <ola@x.no>:" / "On Thu, … wrote:"
     # Navnet kan stå etter "skrev" (norsk) eller før "wrote" (engelsk).
-    re.compile(r"^(den|on)\s.+\s(skrev|wrote)\b.*:$", re.I),
+    re.compile(r"^(den|on)\s.+\s(skrev|wrote)\b.*:$", re.IGNORECASE),
 ]
-OUTLOOK_FROM = re.compile(r"^(fra|from)\s*:", re.I)
-OUTLOOK_SENT = re.compile(r"^(sendt|sent|dato|date)\s*:", re.I)
+OUTLOOK_FROM = re.compile(r"^(fra|from)\s*:", re.IGNORECASE)
+OUTLOOK_SENT = re.compile(r"^(sendt|sent|dato|date)\s*:", re.IGNORECASE)
 
 
 def _find_reply_marker(lines: list[str], start: int) -> int | None:
@@ -355,7 +354,7 @@ def _find_reply_marker(lines: list[str], start: int) -> int | None:
     return None
 
 
-HEADER_LINE = re.compile(r"^(fra|from|sendt|sent|dato|date|til|to|kopi|cc|emne|subject)\s*:", re.I)
+HEADER_LINE = re.compile(r"^(fra|from|sendt|sent|dato|date|til|to|kopi|cc|emne|subject)\s*:", re.IGNORECASE)
 
 
 def _header_lines_as_list(lines: list[str]) -> list[str]:
