@@ -49,7 +49,7 @@ def test_suffix_is_case_insensitive(tmp_path):
 
 # --- Felles logikk i blocks.py ------------------------------------------------
 
-from docxreader.blocks import split_sentences  # noqa: E402
+from docxreader.blocks import split_sentences
 
 
 @pytest.mark.parametrize("text, expected", [
